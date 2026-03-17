@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J. Alliaj Design — Architecture for Communities</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=Space+Grotesk:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+    <style>
+        /* ═══════════════════════════════════════════
+           RESET & VARIABLES
+           ═══════════════════════════════════════════ */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --ink: #0f0f0f;
+            --paper: #f4f0ea;
+            --accent: #c4563a;
+            --accent-glow: rgba(196, 86, 58, 0.4);
+            --accent-light: #e8a590;
+            --muted: #8a8078;
+            --warm-white: #faf7f4;
+            --charcoal: #1a1a1a;
+            --glass: rgba(255, 255, 255, 0.04);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --serif: 'Playfair Display', 'Instrument Serif', Georgia, serif;
+            --sans: 'Space Grotesk', system-ui, sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 16px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent) transparent;
+        }
+
+        body {
+            font-family: var(--sans);
+            background: var(--paper);
+            color: var(--ink);
+            overflow-x: hidden;
+        }
+
+        ::selection {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* ═══════════════════════════════════════════
+           LOADING SCREEN
+           ═══════════════════════════════════════════ */
+        .loader {
+            position: fixed;
+            inset: 0;
+            background: var(--charcoal);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            transition: opacity 0.8s cubic-bezier(0.76, 0, 0.24, 1),
+                        visibility 0.8s;
+        }
+
+        .loader.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loader-text {
+            font-family: var(--serif);
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 300;
+            color: var(--paper);
+            letter-spacing: 0.3em;
+            overflow: hidden;
+        }
+
+        .loader-text span {
+            display: inline-block;
+            transform: translateY(100%);
+            animation: slideUp 0.6s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+        }
+
+        .loader-line {
+            width: 0;
+            height: 1px;
+            background: var(--accent);
+            margin-top: 1.5rem;
+            animation: expandLine 1.8s cubic-bezier(0.76, 0, 0.24, 1) 0.4s forwards;
+        }
+
+        @keyframes slideUp {
+            to { transform: translateY(0); }
+        }
+
+        @keyframes expandLine {
+            to { width: 120px; }
+        }
+
+        /* ═══════════════════════════════════════════
+           MAGNETIC CURSOR
+           ═══════════════════════════════════════════ */
+        .cursor-glow {
+            position: fixed;
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.15;
+            transform: translate(-50%, -50%);
+            transition: opacity 0.3s ease;
+            mix-blend-mode: screen;
+        }
+
+        /* ═══════════════════════════════════════════
+           NAVIGATION
+           ═══════════════════════════════════════════ */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 1.8rem 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.5s ease;
+        }
+
+        nav.scrolled {
+            padding: 1rem 3rem;
+            background: rgba(15, 15, 15, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .logo {
+            font-family: var(--serif);
+            font-size: 1.3rem;
+            font-weight: 300;
+            letter-spacing: 0.2em;
+            color: var(--paper);
+            text-transform: uppercase;
+            position: relative;
+        }
+
+        .logo::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 20px;
+            height: 2px;
+            background: var(--accent);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            font-size: 0.7rem;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: rgba(244, 240, 234, 0.6);
+            text-decoration: none;
+            transition: color 0.3s ease;
+            position: relative;
+        }
+
+        .nav-links a:hover { color: var(--paper); }
+
+        .nav-links a::before {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--accent);
+            transform: translateX(-50%) scale(0);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .nav-links a:hover::before { transform: translateX(-50%) scale(1); }
+
+        /* ═══════════════════════════════════════════
+           HERO — Full Cinematic
+           ═══════════════════════════════════════════ */
+        .hero {
+            height: 100vh;
+            min-height: 700px;
+            background: var(--charcoal);
+            position: relative;
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .hero-canvas {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+        }
+
+        .hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                135deg,
+                rgba(15, 15, 15, 0.95) 0%,
+                rgba(15, 15, 15, 0.7) 40%,
+                rgba(15, 15, 15, 0.3) 100%
+            );
+            z-index: 2;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 3;
+            padding: 0 clamp(2rem, 8vw, 10rem);
+            max-width: 900px;
+        }
+
+        .hero-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.8s 2.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .hero-eyebrow .line {
+            width: 40px;
+            height: 1px;
+            background: var(--accent);
+        }
+
+        .hero-eyebrow span {
+            font-size: 0.7rem;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+
+        .hero-title {
+            font-family: var(--serif);
+            font-size: clamp(3rem, 7vw, 7rem);
+            font-weight: 300;
+            line-height: 1.0;
+            color: var(--paper);
+            margin-bottom: 2rem;
+        }
+
+        .hero-title .word {
+            display: inline-block;
+            overflow: hidden;
+            vertical-align: bottom;
+            margin-right: 0.15em;
+        }
+
+        .hero-title .word span {
+            display: inline-block;
+            transform: translateY(110%);
+            animation: wordReveal 1s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+        }
+
+        .hero-title .word:nth-child(1) span { animation-delay: 2.0s; }
+        .hero-title .word:nth-child(2) span { animation-delay: 2.1s; }
+        .hero-title .word:nth-child(3) span { animation-delay: 2.2s; }
+        .hero-title .word:nth-child(4) span { animation-delay: 2.15s; }
+        .hero-title .word:nth-child(5) span { animation-delay: 2.25s; }
+
+        .hero-title .line-break { display: block; height: 0; }
+
+        .hero-title em {
+            font-style: italic;
+            color: var(--accent-light);
+            font-family: 'Instrument Serif', var(--serif);
+        }
+
+        @keyframes wordReveal {
+            to { transform: translateY(0); }
+        }
+
+        .hero-subtitle {
+            font-size: clamp(0.85rem, 1.2vw, 1rem);
+            font-weight: 300;
+            line-height: 1.9;
+            color: rgba(244, 240, 234, 0.5);
+            max-width: 480px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.8s 2.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero-cta {
+            margin-top: 3rem;
+            opacity: 0;
+            animation: fadeInUp 0.8s 2.9s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem 2.5rem;
+            border: 1px solid var(--accent);
+            color: var(--paper);
+            text-decoration: none;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.5s ease;
+            background: transparent;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--accent);
+            transform: translateX(-101%);
+            transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1);
+            z-index: 0;
+        }
+
+        .btn-primary:hover::before { transform: translateX(0); }
+        .btn-primary span { position: relative; z-index: 1; }
+
+        .btn-primary .arrow {
+            position: relative;
+            z-index: 1;
+            width: 20px;
+            height: 1px;
+            background: var(--accent);
+            transition: width 0.4s ease, background 0.4s ease;
+        }
+
+        .btn-primary:hover .arrow {
+            width: 30px;
+            background: var(--paper);
+        }
+
+        /* Hero scroll indicator */
+        .scroll-indicator {
+            position: absolute;
+            bottom: 3rem;
+            right: 3rem;
+            z-index: 3;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.8rem;
+            opacity: 0;
+            animation: fadeInUp 0.8s 3.2s ease forwards;
+        }
+
+        .scroll-indicator span {
+            font-size: 0.6rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: var(--muted);
+            writing-mode: vertical-rl;
+        }
+
+        .scroll-indicator .pulse-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulseDot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.8); opacity: 0.3; }
+        }
+
+        /* ═══════════════════════════════════════════
+           MARQUEE RIBBON
+           ═══════════════════════════════════════════ */
+        .ribbon {
+            padding: 1.5rem 0;
+            overflow: hidden;
+            background: var(--paper);
+            border-bottom: 1px solid rgba(26, 26, 26, 0.06);
+        }
+
+        .ribbon-track {
+            display: flex;
+            white-space: nowrap;
+            animation: drift 40s linear infinite;
+        }
+
+        .ribbon-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 2rem;
+            padding: 0 2rem;
+            font-family: var(--serif);
+            font-size: 1rem;
+            font-weight: 300;
+            font-style: italic;
+            color: var(--muted);
+        }
+
+        .ribbon-item .dot {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: var(--accent);
+            flex-shrink: 0;
+        }
+
+        @keyframes drift {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* ═══════════════════════════════════════════
+           SECTION UTILITIES
+           ═══════════════════════════════════════════ */
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 0.65rem;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 3rem;
+        }
+
+        .section-label .dash {
+            width: 30px;
+            height: 1px;
+            background: var(--accent);
+        }
+
+        /* ═══════════════════════════════════════════
+           MANIFESTO
+           ═══════════════════════════════════════════ */
+        .manifesto {
+            padding: clamp(6rem, 12vw, 14rem) clamp(2rem, 8vw, 10rem);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .manifesto-bg-letter {
+            position: absolute;
+            top: -5%;
+            right: -5%;
+            font-family: var(--serif);
+            font-size: clamp(20rem, 40vw, 50rem);
+            font-weight: 300;
+            color: rgba(196, 86, 58, 0.03);
+            line-height: 1;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .manifesto-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: clamp(3rem, 6vw, 8rem);
+            align-items: start;
+            position: relative;
+        }
+
+        .manifesto-quote {
+            font-family: var(--serif);
+            font-size: clamp(1.5rem, 2.8vw, 2.8rem);
+            font-weight: 300;
+            line-height: 1.5;
+            font-style: italic;
+            color: var(--charcoal);
+        }
+
+        .manifesto-quote strong {
+            font-weight: 500;
+            font-style: normal;
+            color: var(--accent);
+            position: relative;
+        }
+
+        .manifesto-quote strong::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: var(--accent-light);
+            opacity: 0.4;
+        }
+
+        .manifesto-body {
+            padding-top: 1rem;
+        }
+
+        .manifesto-body .vertical-line {
+            width: 1px;
+            height: 60px;
+            background: linear-gradient(to bottom, var(--accent), transparent);
+            margin-bottom: 2rem;
+        }
+
+        .manifesto-body p {
+            font-size: 0.9rem;
+            line-height: 2;
+            color: var(--muted);
+            margin-bottom: 1.5rem;
+            font-weight: 300;
+        }
+
+        .manifesto-signature {
+            font-family: var(--serif);
+            font-size: 1.4rem;
+            font-style: italic;
+            color: var(--accent);
+            margin-top: 2.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .manifesto-signature .sig-line {
+            width: 30px;
+            height: 1px;
+            background: var(--accent);
+        }
+
+        /* ═══════════════════════════════════════════
+           PILLARS — Glass Cards
+           ═══════════════════════════════════════════ */
+        .pillars {
+            padding: clamp(5rem, 10vw, 10rem) clamp(2rem, 6vw, 5rem);
+            background: var(--charcoal);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Ambient glow orbs */
+        .pillars .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .pillars .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: var(--accent);
+            top: -200px;
+            right: -100px;
+        }
+
+        .pillars .orb-2 {
+            width: 300px;
+            height: 300px;
+            background: #6b7c5e;
+            bottom: -100px;
+            left: -50px;
+        }
+
+        .pillars .section-label { color: var(--accent-light); }
+
+        .pillars-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 4rem;
+            flex-wrap: wrap;
+            gap: 2rem;
+        }
+
+        .pillars-title {
+            font-family: var(--serif);
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            font-weight: 300;
+            color: var(--paper);
+            line-height: 1.2;
+        }
+
+        .pillars-title em {
+            font-style: italic;
+            color: var(--accent-light);
+            font-family: 'Instrument Serif', var(--serif);
+        }
+
+        .pillars-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: clamp(2rem, 3vw, 3.5rem);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .glass-card:hover::before { opacity: 1; }
+
+        .glass-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(196, 86, 58, 0.2);
+            background: rgba(255, 255, 255, 0.06);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .glass-card .card-icon {
+            width: 50px;
+            height: 50px;
+            border: 1px solid rgba(196, 86, 58, 0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2rem;
+            transition: all 0.4s ease;
+        }
+
+        .glass-card:hover .card-icon {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .glass-card .card-icon svg {
+            width: 20px;
+            height: 20px;
+            stroke: var(--accent);
+            fill: none;
+            stroke-width: 1.5;
+            transition: stroke 0.4s ease;
+        }
+
+        .glass-card:hover .card-icon svg { stroke: var(--paper); }
+
+        .glass-card .card-num {
+            position: absolute;
+            top: 1.5rem;
+            right: 2rem;
+            font-family: var(--serif);
+            font-size: 4rem;
+            font-weight: 300;
+            color: rgba(196, 86, 58, 0.07);
+            line-height: 1;
+        }
+
+        .glass-card h3 {
+            font-family: var(--serif);
+            font-size: 1.4rem;
+            font-weight: 400;
+            color: var(--paper);
+            margin-bottom: 1rem;
+            line-height: 1.3;
+        }
+
+        .glass-card p {
+            font-size: 0.82rem;
+            line-height: 1.9;
+            color: rgba(244, 240, 234, 0.45);
+            font-weight: 300;
+        }
+
+        /* ═══════════════════════════════════════════
+           PROCESS — Horizontal Scroll
+           ═══════════════════════════════════════════ */
+        .process {
+            padding: clamp(5rem, 10vw, 10rem) clamp(2rem, 6vw, 5rem);
+            overflow: hidden;
+        }
+
+        .process-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 4rem;
+        }
+
+        .process-title {
+            font-family: var(--serif);
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            font-weight: 300;
+            line-height: 1.2;
+        }
+
+        .process-title em {
+            color: var(--accent);
+            font-style: italic;
+            font-family: 'Instrument Serif', var(--serif);
+        }
+
+        .process-track {
+            display: flex;
+            gap: 1.5rem;
+            overflow-x: auto;
+            padding-bottom: 2rem;
+            scroll-snap-type: x mandatory;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .process-track::-webkit-scrollbar { display: none; }
+
+        .process-card {
+            min-width: 320px;
+            max-width: 360px;
+            flex-shrink: 0;
+            scroll-snap-align: start;
+            padding: 3rem 2.5rem;
+            background: var(--warm-white);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid transparent;
+            transition: all 0.4s ease;
+        }
+
+        .process-card:hover {
+            border-color: var(--accent-light);
+            transform: translateY(-5px);
+        }
+
+        .process-card .big-num {
+            font-family: var(--serif);
+            font-size: 6rem;
+            font-weight: 300;
+            color: rgba(196, 86, 58, 0.06);
+            line-height: 1;
+            position: absolute;
+            top: 0.5rem;
+            right: 1rem;
+        }
+
+        .process-card .step-label {
+            font-size: 0.6rem;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+        }
+
+        .process-card h3 {
+            font-family: var(--serif);
+            font-size: 1.3rem;
+            font-weight: 400;
+            margin-bottom: 1rem;
+            color: var(--charcoal);
+        }
+
+        .process-card p {
+            font-size: 0.82rem;
+            line-height: 1.9;
+            color: var(--muted);
+            font-weight: 300;
+        }
+
+        /* ═══════════════════════════════════════════
+           COMMUNITY — Full Bleed Accent
+           ═══════════════════════════════════════════ */
+        .community {
+            padding: clamp(6rem, 12vw, 14rem) clamp(2rem, 8vw, 10rem);
+            background: var(--accent);
+            color: var(--paper);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .community .floating-circles {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .community .floating-circles circle {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.06);
+            stroke-width: 1;
+        }
+
+        .community-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: clamp(3rem, 6vw, 8rem);
+            align-items: center;
+            position: relative;
+        }
+
+        .community h2 {
+            font-family: var(--serif);
+            font-size: clamp(2.5rem, 5vw, 4.5rem);
+            font-weight: 300;
+            line-height: 1.1;
+            margin-bottom: 2rem;
+        }
+
+        .community h2 em {
+            display: block;
+            font-style: italic;
+            font-family: 'Instrument Serif', var(--serif);
+            font-size: 1.2em;
+        }
+
+        .community-text p {
+            font-size: 0.9rem;
+            line-height: 2;
+            opacity: 0.8;
+            margin-bottom: 1.5rem;
+            font-weight: 300;
+        }
+
+        .community-visual {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .network-svg {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        .network-node {
+            fill: rgba(255, 255, 255, 0.9);
+        }
+
+        .network-node-center {
+            fill: white;
+            filter: drop-shadow(0 0 10px rgba(255,255,255,0.3));
+        }
+
+        .network-link {
+            stroke: rgba(255, 255, 255, 0.15);
+            stroke-width: 1;
+        }
+
+        .network-label {
+            fill: rgba(255, 255, 255, 0.5);
+            font-family: var(--serif);
+            font-size: 9px;
+            font-style: italic;
+        }
+
+        .network-label-center {
+            fill: rgba(255, 255, 255, 0.7);
+            font-family: var(--serif);
+            font-size: 11px;
+            font-style: italic;
+        }
+
+        /* Pulsating nodes */
+        @keyframes nodePulse {
+            0%, 100% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.3); }
+        }
+
+        .network-node { animation: nodePulse 3s ease-in-out infinite; }
+        .network-node:nth-child(2) { animation-delay: 0.4s; }
+        .network-node:nth-child(3) { animation-delay: 0.8s; }
+        .network-node:nth-child(4) { animation-delay: 1.2s; }
+        .network-node:nth-child(5) { animation-delay: 1.6s; }
+        .network-node:nth-child(6) { animation-delay: 2.0s; }
+
+        /* ═══════════════════════════════════════════
+           EXPERTISE CLOUD
+           ═══════════════════════════════════════════ */
+        .expertise {
+            padding: clamp(5rem, 10vw, 10rem) clamp(2rem, 6vw, 5rem);
+        }
+
+        .expertise-layout {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: clamp(3rem, 6vw, 6rem);
+            align-items: start;
+        }
+
+        .expertise-left {
+            position: sticky;
+            top: 6rem;
+        }
+
+        .expertise-left h2 {
+            font-family: var(--serif);
+            font-size: clamp(2rem, 3vw, 2.8rem);
+            font-weight: 300;
+            line-height: 1.3;
+        }
+
+        .expertise-left h2 em {
+            color: var(--accent);
+            font-style: italic;
+            font-family: 'Instrument Serif', var(--serif);
+        }
+
+        .expertise-left p {
+            font-size: 0.85rem;
+            line-height: 1.9;
+            color: var(--muted);
+            margin-top: 1.5rem;
+        }
+
+        .tag-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+
+        .tag {
+            padding: 0.7rem 1.5rem;
+            border: 1px solid rgba(26, 26, 26, 0.1);
+            font-size: 0.78rem;
+            letter-spacing: 0.05em;
+            color: var(--ink);
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tag::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--charcoal);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.4s cubic-bezier(0.76, 0, 0.24, 1);
+            z-index: 0;
+        }
+
+        .tag:hover::before { transform: scaleX(1); }
+
+        .tag span {
+            position: relative;
+            z-index: 1;
+            transition: color 0.4s ease;
+        }
+
+        .tag:hover span { color: var(--paper); }
+
+        .tag:hover {
+            border-color: var(--charcoal);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .tag.accent {
+            border-color: var(--accent);
+        }
+
+        .tag.accent::before { background: var(--accent); }
+
+        /* ═══════════════════════════════════════════
+           TIMELINE
+           ═══════════════════════════════════════════ */
+        .timeline {
+            padding: clamp(5rem, 10vw, 10rem) clamp(2rem, 8vw, 10rem);
+            background: var(--warm-white);
+            position: relative;
+        }
+
+        .timeline-header {
+            margin-bottom: 5rem;
+        }
+
+        .timeline-header h2 {
+            font-family: var(--serif);
+            font-size: clamp(2rem, 3.5vw, 3rem);
+            font-weight: 300;
+        }
+
+        .timeline-header h2 em {
+            color: var(--accent);
+            font-style: italic;
+            font-family: 'Instrument Serif', var(--serif);
+        }
+
+        .timeline-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+        }
+
+        .timeline-card {
+            padding: 2.5rem;
+            background: var(--paper);
+            border: 1px solid rgba(26, 26, 26, 0.04);
+            position: relative;
+            transition: all 0.4s ease;
+        }
+
+        .timeline-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06);
+        }
+
+        .timeline-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: var(--accent);
+            transform: scaleY(0);
+            transform-origin: top;
+            transition: transform 0.5s cubic-bezier(0.76, 0, 0.24, 1);
+        }
+
+        .timeline-card:hover::before { transform: scaleY(1); }
+
+        .timeline-card .icon-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(196, 86, 58, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .timeline-card .icon-circle svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--accent);
+            fill: none;
+            stroke-width: 1.5;
+        }
+
+        .timeline-card h3 {
+            font-family: var(--serif);
+            font-size: 1.2rem;
+            font-weight: 400;
+            margin-bottom: 0.5rem;
+            color: var(--charcoal);
+        }
+
+        .timeline-card .institution {
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+        }
+
+        .timeline-card p {
+            font-size: 0.82rem;
+            line-height: 1.8;
+            color: var(--muted);
+        }
+
+        /* ═══════════════════════════════════════════
+           CONTACT — Cinematic CTA
+           ═══════════════════════════════════════════ */
+        .contact {
+            padding: clamp(8rem, 15vw, 16rem) clamp(2rem, 8vw, 10rem);
+            background: var(--charcoal);
+            color: var(--paper);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .contact-canvas {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            opacity: 0.3;
+        }
+
+        .contact-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .contact h2 {
+            font-family: var(--serif);
+            font-size: clamp(2.5rem, 6vw, 5.5rem);
+            font-weight: 300;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+        }
+
+        .contact h2 em {
+            font-style: italic;
+            color: var(--accent-light);
+            font-family: 'Instrument Serif', var(--serif);
+        }
+
+        .contact > .contact-content > p {
+            font-size: 0.9rem;
+            color: rgba(244, 240, 234, 0.5);
+            max-width: 480px;
+            margin: 0 auto 3.5rem;
+            line-height: 1.9;
+        }
+
+        .contact-links {
+            margin-top: 4rem;
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+        }
+
+        .contact-links a {
+            font-size: 0.72rem;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            color: var(--muted);
+            text-decoration: none;
+            position: relative;
+            padding-bottom: 4px;
+            transition: color 0.3s ease;
+        }
+
+        .contact-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: var(--accent);
+            transition: width 0.4s cubic-bezier(0.76, 0, 0.24, 1);
+        }
+
+        .contact-links a:hover { color: var(--accent-light); }
+        .contact-links a:hover::after { width: 100%; }
+
+        /* ═══════════════════════════════════════════
+           FOOTER
+           ═══════════════════════════════════════════ */
+        footer {
+            padding: 2rem clamp(2rem, 6vw, 5rem);
+            background: var(--ink);
+            color: rgba(244, 240, 234, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.65rem;
+            letter-spacing: 0.1em;
+        }
+
+        footer a {
+            color: rgba(244, 240, 234, 0.3);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        footer a:hover { color: var(--accent-light); }
+
+        /* ═══════════════════════════════════════════
+           SCROLL REVEAL
+           ═══════════════════════════════════════════ */
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal-delay-1 { transition-delay: 0.1s; }
+        .reveal-delay-2 { transition-delay: 0.2s; }
+        .reveal-delay-3 { transition-delay: 0.3s; }
+        .reveal-delay-4 { transition-delay: 0.4s; }
+
+        /* Parallax helper */
+        .parallax-layer {
+            will-change: transform;
+        }
+
+        /* ═══════════════════════════════════════════
+           RESPONSIVE
+           ═══════════════════════════════════════════ */
+        @media (max-width: 1024px) {
+            .manifesto-grid { grid-template-columns: 1fr; }
+            .pillars-grid { grid-template-columns: 1fr 1fr; }
+            .community-grid { grid-template-columns: 1fr; }
+            .community-visual { display: none; }
+            .expertise-layout { grid-template-columns: 1fr; }
+            .expertise-left { position: static; }
+            .timeline-row { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            nav { padding: 1.2rem 1.5rem; }
+            .nav-links { display: none; }
+            .pillars-grid { grid-template-columns: 1fr; }
+            .timeline-row { grid-template-columns: 1fr; }
+            .contact-links { flex-direction: column; align-items: center; gap: 1.5rem; }
+            .cursor-glow { display: none; }
+            .scroll-indicator { right: 1.5rem; bottom: 2rem; }
+            footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+        }
+
+        /* ═══════════════════════════════════════════
+           MOBILE NAV TOGGLE
+           ═══════════════════════════════════════════ */
+        .nav-toggle {
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        .nav-toggle span {
+            width: 24px;
+            height: 1px;
+            background: var(--paper);
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .nav-toggle { display: flex; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div class="loader" id="loader">
+        <div class="loader-text"><span>J. Alliaj Design</span></div>
+        <div class="loader-line"></div>
+    </div>
+
+    <!-- Cursor Glow -->
+    <div class="cursor-glow" id="cursorGlow"></div>
+
+    <!-- Navigation -->
+    <nav id="mainNav">
+        <div class="logo">J. Alliaj</div>
+        <ul class="nav-links">
+            <li><a href="#manifesto">Manifesto</a></li>
+            <li><a href="#pratica">Pratica</a></li>
+            <li><a href="#community">Community</a></li>
+            <li><a href="#percorso">Percorso</a></li>
+            <li><a href="#contatti">Contatti</a></li>
+        </ul>
+        <div class="nav-toggle" id="navToggle" role="button" tabindex="0" aria-label="Toggle navigation">
+            <span></span><span></span><span></span>
+        </div>
+    </nav>
+
+    <!-- ═══════ HERO ═══════ -->
+    <section class="hero">
+        <canvas class="hero-canvas" id="heroCanvas"></canvas>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-eyebrow">
+                <div class="line"></div>
+                <span>Architettura Partecipata &mdash; Torino</span>
+            </div>
+            <h1 class="hero-title">
+                <span class="word"><span>Progettare</span></span>
+                <span class="word"><span><em>con</em></span></span>
+                <span class="word"><span>le</span></span>
+                <span class="line-break"></span>
+                <span class="word"><span>persone,</span></span>
+                <span class="word"><span>non</span></span>
+                <span class="line-break"></span>
+                <span class="word"><span><em>per</em></span></span>
+                <span class="word"><span>le</span></span>
+                <span class="word"><span>persone.</span></span>
+            </h1>
+            <p class="hero-subtitle">
+                Architetta e ricercatrice. Trasformo spazi urbani attraverso
+                il dialogo, la sostenibilità e la partecipazione attiva
+                delle comunità.
+            </p>
+            <div class="hero-cta">
+                <a href="#contatti" class="btn-primary">
+                    <span>Costruiamo insieme</span>
+                    <div class="arrow"></div>
+                </a>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span>Scroll</span>
+            <div class="pulse-dot"></div>
+        </div>
+    </section>
+
+    <!-- ═══════ MARQUEE RIBBON ═══════ -->
+    <div class="ribbon">
+        <div class="ribbon-track">
+            <span class="ribbon-item"><span class="dot"></span>Architettura Sostenibile</span>
+            <span class="ribbon-item"><span class="dot"></span>Design Partecipato</span>
+            <span class="ribbon-item"><span class="dot"></span>Rigenerazione Urbana</span>
+            <span class="ribbon-item"><span class="dot"></span>Community Building</span>
+            <span class="ribbon-item"><span class="dot"></span>Ricerca Qualitativa</span>
+            <span class="ribbon-item"><span class="dot"></span>Osservazione Partecipante</span>
+            <span class="ribbon-item"><span class="dot"></span>Urban Activism</span>
+            <span class="ribbon-item"><span class="dot"></span>Co-Design</span>
+            <span class="ribbon-item"><span class="dot"></span>Placemaking</span>
+            <span class="ribbon-item"><span class="dot"></span>Architettura Sostenibile</span>
+            <span class="ribbon-item"><span class="dot"></span>Design Partecipato</span>
+            <span class="ribbon-item"><span class="dot"></span>Rigenerazione Urbana</span>
+            <span class="ribbon-item"><span class="dot"></span>Community Building</span>
+            <span class="ribbon-item"><span class="dot"></span>Ricerca Qualitativa</span>
+            <span class="ribbon-item"><span class="dot"></span>Osservazione Partecipante</span>
+            <span class="ribbon-item"><span class="dot"></span>Urban Activism</span>
+            <span class="ribbon-item"><span class="dot"></span>Co-Design</span>
+            <span class="ribbon-item"><span class="dot"></span>Placemaking</span>
+        </div>
+    </div>
+
+    <!-- ═══════ MANIFESTO ═══════ -->
+    <section class="manifesto" id="manifesto">
+        <div class="manifesto-bg-letter">&ldquo;</div>
+        <div class="manifesto-grid">
+            <div class="manifesto-quote reveal">
+                L'architettura non nasce da un gesto solitario.
+                Nasce <strong>dall'ascolto</strong>, dal camminare
+                insieme nei quartieri, dal raccogliere storie
+                e <strong>trasformarle in spazi</strong> che appartengono
+                a chi li vive.
+            </div>
+            <div class="manifesto-body reveal reveal-delay-2">
+                <div class="vertical-line"></div>
+                <p>
+                    Credo in un'architettura che sia strumento di giustizia sociale.
+                    Ogni progetto parte dalla comunità e ritorna alla comunità,
+                    attraverso processi di co-progettazione che rendono le persone
+                    protagoniste del proprio habitat.
+                </p>
+                <p>
+                    La sostenibilità non è solo ambientale: è culturale, sociale,
+                    economica. È il filo che tiene insieme il tessuto urbano
+                    e le relazioni umane che lo attraversano.
+                </p>
+                <div class="manifesto-signature">
+                    <div class="sig-line"></div>
+                    Jonida Alliaj
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ PILLARS ═══════ -->
+    <section class="pillars" id="pratica">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="pillars-header reveal">
+            <div>
+                <div class="section-label"><span class="dash"></span>Cosa faccio</div>
+                <h2 class="pillars-title">Tre <em>pilastri</em> per<br>un'architettura viva</h2>
+            </div>
+        </div>
+        <div class="pillars-grid">
+            <div class="glass-card reveal">
+                <span class="card-num">01</span>
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                <h3>Progettazione Partecipata</h3>
+                <p>
+                    Workshop, camminate di quartiere, interviste e laboratori
+                    creativi. Strumenti per co-progettare spazi pubblici e
+                    privati con chi li abiterà, ascoltando bisogni reali
+                    e sogni condivisi.
+                </p>
+            </div>
+            <div class="glass-card reveal reveal-delay-1">
+                <span class="card-num">02</span>
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 6v6l4 2"/></svg>
+                </div>
+                <h3>Architettura Sostenibile</h3>
+                <p>
+                    Progetti che dialogano con l'ambiente, riducono l'impatto
+                    ecologico e valorizzano risorse locali. Design bioclimatico,
+                    materiali naturali, efficienza energetica come scelta etica
+                    e culturale.
+                </p>
+            </div>
+            <div class="glass-card reveal reveal-delay-2">
+                <span class="card-num">03</span>
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                </div>
+                <h3>Ricerca &amp; Attivismo Urbano</h3>
+                <p>
+                    Analisi qualitativa dei territori, osservazione partecipante,
+                    mappatura delle dinamiche sociali. La ricerca come ponte
+                    tra accademia e azione concreta nei quartieri.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ PROCESS ═══════ -->
+    <section class="process">
+        <div class="process-header reveal">
+            <div>
+                <div class="section-label"><span class="dash"></span>Metodo</div>
+                <h2 class="process-title">Il mio processo è<br>un <em>dialogo aperto</em></h2>
+            </div>
+        </div>
+        <div class="process-track">
+            <div class="process-card reveal">
+                <span class="big-num">01</span>
+                <div class="step-label">Fase uno</div>
+                <h3>Ascolto &amp; Immersione</h3>
+                <p>
+                    Entro nella comunità. Cammino, osservo, intervisto,
+                    raccolgo le narrazioni del luogo. Ogni progetto inizia
+                    dal silenzio dell'ascolto attivo.
+                </p>
+            </div>
+            <div class="process-card reveal reveal-delay-1">
+                <span class="big-num">02</span>
+                <div class="step-label">Fase due</div>
+                <h3>Laboratorio Collettivo</h3>
+                <p>
+                    Workshop partecipativi dove cittadini, associazioni e
+                    istituzioni si incontrano. Mappe emotive, modelli
+                    fisici, brainstorming visuale.
+                </p>
+            </div>
+            <div class="process-card reveal reveal-delay-2">
+                <span class="big-num">03</span>
+                <div class="step-label">Fase tre</div>
+                <h3>Sintesi Creativa</h3>
+                <p>
+                    Traduco le visioni collettive in architettura.
+                    Sostenibilità, estetica e funzione si fondono
+                    in un progetto che porta l'impronta della comunità.
+                </p>
+            </div>
+            <div class="process-card reveal reveal-delay-3">
+                <span class="big-num">04</span>
+                <div class="step-label">Fase quattro</div>
+                <h3>Restituzione &amp; Cura</h3>
+                <p>
+                    Il progetto torna alle persone. Presentazioni pubbliche,
+                    feedback loops, accompagnamento post-realizzazione.
+                    Lo spazio continua a vivere.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ COMMUNITY ═══════ -->
+    <section class="community" id="community">
+        <svg class="floating-circles" viewBox="0 0 1200 800" preserveAspectRatio="none">
+            <circle cx="900" cy="100" r="250"/>
+            <circle cx="100" cy="600" r="180"/>
+            <circle cx="600" cy="400" r="350"/>
+        </svg>
+        <div class="community-grid">
+            <div class="community-text reveal">
+                <div class="section-label" style="color: rgba(255,255,255,0.6);"><span class="dash" style="background: rgba(255,255,255,0.4);"></span>Al cuore di tutto</div>
+                <h2>
+                    La comunità non è<br>il destinatario.<br>
+                    <em>È il progetto.</em>
+                </h2>
+                <p>
+                    Ogni intervento urbano è un atto politico. Scegliere di includere
+                    le persone nel processo progettuale significa redistribuire il potere,
+                    dare voce a chi spesso resta ai margini delle decisioni che
+                    trasformano i quartieri.
+                </p>
+                <p>
+                    Dalla rigenerazione di spazi abbandonati alla creazione di giardini
+                    comunitari, dalla riqualificazione di piazze al ripensamento
+                    di edifici scolastici &mdash; il filo rosso è sempre lo stesso:
+                    costruire insieme.
+                </p>
+            </div>
+            <div class="community-visual reveal reveal-delay-2">
+                <svg class="network-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Links -->
+                    <line class="network-link" x1="200" y1="200" x2="100" y2="80"/>
+                    <line class="network-link" x1="200" y1="200" x2="310" y2="90"/>
+                    <line class="network-link" x1="200" y1="200" x2="70" y2="260"/>
+                    <line class="network-link" x1="200" y1="200" x2="330" y2="270"/>
+                    <line class="network-link" x1="200" y1="200" x2="140" y2="340"/>
+                    <line class="network-link" x1="200" y1="200" x2="280" y2="350"/>
+                    <line class="network-link" x1="100" y1="80" x2="310" y2="90"/>
+                    <line class="network-link" x1="70" y1="260" x2="140" y2="340"/>
+                    <line class="network-link" x1="330" y1="270" x2="280" y2="350"/>
+                    <line class="network-link" x1="100" y1="80" x2="70" y2="260"/>
+                    <line class="network-link" x1="310" y1="90" x2="330" y2="270"/>
+                    <line class="network-link" x1="140" y1="340" x2="280" y2="350"/>
+                    <!-- Outer nodes -->
+                    <line class="network-link" x1="100" y1="80" x2="40" y2="140"/>
+                    <line class="network-link" x1="310" y1="90" x2="370" y2="150"/>
+                    <line class="network-link" x1="70" y1="260" x2="30" y2="330"/>
+                    <line class="network-link" x1="330" y1="270" x2="380" y2="340"/>
+                    <!-- Center node -->
+                    <circle class="network-node-center" cx="200" cy="200" r="10"/>
+                    <!-- Primary nodes -->
+                    <circle class="network-node" cx="100" cy="80" r="6"/>
+                    <circle class="network-node" cx="310" cy="90" r="6"/>
+                    <circle class="network-node" cx="70" cy="260" r="6"/>
+                    <circle class="network-node" cx="330" cy="270" r="6"/>
+                    <circle class="network-node" cx="140" cy="340" r="6"/>
+                    <circle class="network-node" cx="280" cy="350" r="6"/>
+                    <!-- Secondary nodes -->
+                    <circle class="network-node" cx="40" cy="140" r="3"/>
+                    <circle class="network-node" cx="370" cy="150" r="3"/>
+                    <circle class="network-node" cx="30" cy="330" r="3"/>
+                    <circle class="network-node" cx="380" cy="340" r="3"/>
+                    <!-- Labels -->
+                    <text class="network-label-center" x="200" y="185" text-anchor="middle">architetto</text>
+                    <text class="network-label" x="100" y="65" text-anchor="middle">cittadini</text>
+                    <text class="network-label" x="310" y="75" text-anchor="middle">istituzioni</text>
+                    <text class="network-label" x="60" y="250" text-anchor="middle">scuole</text>
+                    <text class="network-label" x="340" y="260" text-anchor="middle">associazioni</text>
+                    <text class="network-label" x="140" y="363" text-anchor="middle">artigiani</text>
+                    <text class="network-label" x="280" y="373" text-anchor="middle">ricercatori</text>
+                </svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ EXPERTISE ═══════ -->
+    <section class="expertise" id="expertise">
+        <div class="expertise-layout">
+            <div class="expertise-left reveal">
+                <div class="section-label"><span class="dash"></span>Competenze</div>
+                <h2>Dove convergono<br><em>sapere</em> e<br><em>passione</em></h2>
+                <p>
+                    Un approccio interdisciplinare che fonde ricerca accademica,
+                    pratica progettuale e impegno sociale.
+                </p>
+            </div>
+            <div class="tag-cloud reveal reveal-delay-1">
+                <div class="tag accent"><span>Architettura Sostenibile</span></div>
+                <div class="tag"><span>Co-Design</span></div>
+                <div class="tag"><span>Rigenerazione Urbana</span></div>
+                <div class="tag accent"><span>Ricerca Qualitativa</span></div>
+                <div class="tag"><span>Osservazione Partecipante</span></div>
+                <div class="tag"><span>Design Bioclimatico</span></div>
+                <div class="tag accent"><span>Mappatura Sociale</span></div>
+                <div class="tag"><span>Workshop Partecipativi</span></div>
+                <div class="tag"><span>Analisi Ambientale</span></div>
+                <div class="tag"><span>Scrittura Accademica</span></div>
+                <div class="tag accent"><span>Interviste Etnografiche</span></div>
+                <div class="tag"><span>Metodologia della Ricerca</span></div>
+                <div class="tag"><span>Urban Storytelling</span></div>
+                <div class="tag accent"><span>Community Engagement</span></div>
+                <div class="tag"><span>Sostenibilità Sociale</span></div>
+                <div class="tag"><span>Placemaking</span></div>
+                <div class="tag"><span>Giustizia Spaziale</span></div>
+                <div class="tag accent"><span>Attivismo Urbano</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ TIMELINE ═══════ -->
+    <section class="timeline" id="percorso">
+        <div class="timeline-header reveal">
+            <div class="section-label"><span class="dash"></span>Formazione</div>
+            <h2>Il <em>percorso</em></h2>
+        </div>
+        <div class="timeline-row">
+            <div class="timeline-card reveal">
+                <div class="icon-circle">
+                    <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                </div>
+                <h3>MSc Architettura per la Sostenibilità</h3>
+                <div class="institution">Politecnico di Torino &mdash; DAD</div>
+                <p>
+                    Specializzazione in progettazione sostenibile su scale
+                    multiple, dalla dimensione edilizia a quella territoriale.
+                    Dipartimento di Architettura e Design.
+                </p>
+            </div>
+            <div class="timeline-card reveal reveal-delay-1">
+                <div class="icon-circle">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                </div>
+                <h3>Ricerca Accademica</h3>
+                <div class="institution">Politecnico di Torino</div>
+                <p>
+                    Attività di ricerca con focus su sostenibilità, analisi
+                    qualitativa, metodologie partecipative e osservazione
+                    dei processi urbani e sociali.
+                </p>
+            </div>
+            <div class="timeline-card reveal reveal-delay-2">
+                <div class="icon-circle">
+                    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </div>
+                <h3>Pratica sul Campo</h3>
+                <div class="institution">Progetti sul territorio</div>
+                <p>
+                    Esperienza diretta in progettazione partecipata,
+                    interviste territoriali, workshop con comunità locali
+                    e ricerca-azione nei quartieri.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════ CONTACT ═══════ -->
+    <section class="contact" id="contatti">
+        <canvas class="contact-canvas" id="contactCanvas"></canvas>
+        <div class="contact-content">
+            <div class="section-label reveal"><span class="dash"></span>Costruiamo insieme</div>
+            <h2 class="reveal">
+                Hai un progetto<br>
+                che parla di <em>comunità?</em>
+            </h2>
+            <p class="reveal reveal-delay-1">
+                Cerco collaborazioni con chi crede che l'architettura possa essere
+                strumento di partecipazione, inclusione e trasformazione sociale.
+            </p>
+            <div class="reveal reveal-delay-2">
+                <a href="https://www.linkedin.com/in/j-alliaj-design" class="btn-primary" target="_blank" rel="noopener">
+                    <span>Parliamone su LinkedIn</span>
+                    <div class="arrow"></div>
+                </a>
+            </div>
+            <div class="contact-links reveal reveal-delay-3">
+                <a href="https://www.linkedin.com/in/j-alliaj-design" target="_blank" rel="noopener">LinkedIn</a>
+                <a href="mailto:hello@jalliaj.design">Email</a>
+                <a href="https://www.researchgate.net/profile/Jonida-Alliaj" target="_blank" rel="noopener">ResearchGate</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <span>&copy; 2026 J. Alliaj Design</span>
+        <span>Architettura &bull; Community &bull; Sostenibilità</span>
+        <span>Torino, Italia</span>
+    </footer>
+
+    <!-- ═══════════════════════════════════════════
+         SCRIPTS
+         ═══════════════════════════════════════════ -->
+    <script>
+    (function() {
+        'use strict';
+
+        // ── LOADER ──
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loader').classList.add('hidden');
+            }, 2000);
+        });
+
+        // ── CURSOR GLOW ──
+        const glow = document.getElementById('cursorGlow');
+        let glowX = 0, glowY = 0, targetX = 0, targetY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            targetX = e.clientX;
+            targetY = e.clientY;
+        });
+
+        function animateGlow() {
+            glowX += (targetX - glowX) * 0.08;
+            glowY += (targetY - glowY) * 0.08;
+            glow.style.left = glowX + 'px';
+            glow.style.top = glowY + 'px';
+            requestAnimationFrame(animateGlow);
+        }
+        animateGlow();
+
+        // Hide glow on touch devices
+        if ('ontouchstart' in window) {
+            glow.style.display = 'none';
+        }
+
+        // ── NAV SCROLL ──
+        const nav = document.getElementById('mainNav');
+        let lastScroll = 0;
+
+        window.addEventListener('scroll', () => {
+            const scrollY = window.scrollY;
+            if (scrollY > 80) {
+                nav.classList.add('scrolled');
+            } else {
+                nav.classList.remove('scrolled');
+            }
+            lastScroll = scrollY;
+        }, { passive: true });
+
+        // ── HERO CANVAS — Generative Organic Art ──
+        const heroCanvas = document.getElementById('heroCanvas');
+        const hCtx = heroCanvas.getContext('2d');
+
+        function resizeHeroCanvas() {
+            heroCanvas.width = heroCanvas.parentElement.offsetWidth;
+            heroCanvas.height = heroCanvas.parentElement.offsetHeight;
+        }
+        resizeHeroCanvas();
+        window.addEventListener('resize', resizeHeroCanvas);
+
+        // Particles
+        class Particle {
+            constructor(w, h) {
+                this.w = w; this.h = h;
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * this.w;
+                this.y = Math.random() * this.h;
+                this.size = Math.random() * 2 + 0.3;
+                this.vx = (Math.random() - 0.5) * 0.4;
+                this.vy = (Math.random() - 0.5) * 0.4;
+                this.opacity = Math.random() * 0.5 + 0.1;
+                this.life = Math.random() * 300 + 150;
+                this.age = 0;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.age++;
+                if (this.age > this.life || this.x < -10 || this.x > this.w + 10 || this.y < -10 || this.y > this.h + 10) {
+                    this.w = heroCanvas.width;
+                    this.h = heroCanvas.height;
+                    this.reset();
+                }
+            }
+            draw(ctx) {
+                const fade = 1 - this.age / this.life;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(196, 86, 58, ${this.opacity * fade})`;
+                ctx.fill();
+            }
+        }
+
+        let particles = [];
+        function initParticles() {
+            particles = Array.from({ length: 100 }, () =>
+                new Particle(heroCanvas.width, heroCanvas.height)
+            );
+        }
+        initParticles();
+
+        let time = 0;
+
+        function drawOrganicFlow(ctx, w, h) {
+            time += 0.002;
+
+            for (let i = 0; i < 6; i++) {
+                ctx.beginPath();
+                ctx.strokeStyle = `rgba(196, 86, 58, ${0.02 + i * 0.005})`;
+                ctx.lineWidth = 0.8;
+
+                const cx = w * (0.5 + Math.sin(time * 0.7 + i) * 0.3);
+                const cy = h * (0.5 + Math.cos(time * 0.5 + i * 0.8) * 0.3);
+                const radius = 60 + i * 35 + Math.sin(time + i) * 20;
+
+                for (let a = 0; a <= Math.PI * 2; a += 0.015) {
+                    const r = radius + Math.sin(a * 4 + time + i) * 25 + Math.cos(a * 7 - time * 1.5) * 12;
+                    const x = cx + Math.cos(a) * r;
+                    const y = cy + Math.sin(a) * r;
+                    if (a === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.stroke();
+            }
+        }
+
+        function drawConnections(ctx) {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 90) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(196, 86, 58, ${0.04 * (1 - dist / 90)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function heroLoop() {
+            const w = heroCanvas.width;
+            const h = heroCanvas.height;
+            hCtx.fillStyle = 'rgba(26, 26, 26, 0.06)';
+            hCtx.fillRect(0, 0, w, h);
+
+            drawOrganicFlow(hCtx, w, h);
+
+            particles.forEach(p => { p.update(); p.draw(hCtx); });
+
+            drawConnections(hCtx);
+
+            requestAnimationFrame(heroLoop);
+        }
+
+        hCtx.fillStyle = '#1a1a1a';
+        hCtx.fillRect(0, 0, heroCanvas.width, heroCanvas.height);
+        heroLoop();
+
+        // ── CONTACT CANVAS — Subtle floating dots ──
+        const contactCanvas = document.getElementById('contactCanvas');
+        const cCtx = contactCanvas.getContext('2d');
+
+        function resizeContactCanvas() {
+            contactCanvas.width = contactCanvas.parentElement.offsetWidth;
+            contactCanvas.height = contactCanvas.parentElement.offsetHeight;
+        }
+        resizeContactCanvas();
+        window.addEventListener('resize', resizeContactCanvas);
+
+        const cDots = Array.from({ length: 40 }, () => ({
+            x: Math.random() * contactCanvas.width,
+            y: Math.random() * contactCanvas.height,
+            r: Math.random() * 1.5 + 0.5,
+            vx: (Math.random() - 0.5) * 0.3,
+            vy: (Math.random() - 0.5) * 0.3,
+            o: Math.random() * 0.4 + 0.1
+        }));
+
+        function contactLoop() {
+            cCtx.clearRect(0, 0, contactCanvas.width, contactCanvas.height);
+            cDots.forEach(d => {
+                d.x += d.vx;
+                d.y += d.vy;
+                if (d.x < 0 || d.x > contactCanvas.width) d.vx *= -1;
+                if (d.y < 0 || d.y > contactCanvas.height) d.vy *= -1;
+                cCtx.beginPath();
+                cCtx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                cCtx.fillStyle = `rgba(196, 86, 58, ${d.o})`;
+                cCtx.fill();
+            });
+
+            for (let i = 0; i < cDots.length; i++) {
+                for (let j = i + 1; j < cDots.length; j++) {
+                    const dx = cDots[i].x - cDots[j].x;
+                    const dy = cDots[i].y - cDots[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 120) {
+                        cCtx.beginPath();
+                        cCtx.moveTo(cDots[i].x, cDots[i].y);
+                        cCtx.lineTo(cDots[j].x, cDots[j].y);
+                        cCtx.strokeStyle = `rgba(196, 86, 58, ${0.06 * (1 - dist / 120)})`;
+                        cCtx.lineWidth = 0.5;
+                        cCtx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(contactLoop);
+        }
+        contactLoop();
+
+        // ── SCROLL REVEAL ──
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // ── SMOOTH ANCHOR SCROLL ──
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+    })();
+    </script>
+
+</body>
+</html>
