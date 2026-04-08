@@ -1,0 +1,21 @@
+{
+  "name": "my-video",
+  "version": "1.0.0",
+  "description": "Make videos with Remotion",
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion build",
+    "render": "remotion render src/index.ts Composition"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.447",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.447"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.0.0"
+  }
+}
