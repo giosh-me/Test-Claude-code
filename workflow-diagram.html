@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Workflow — Isometric Diagram</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0a0a0a;
+            --node-fill: #ffffff;
+            --node-side: #e8e8e8;
+            --node-top: #f5f5f5;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.18);
+            --text: #ffffff;
+            --text-dim: rgba(255, 255, 255, 0.55);
+            --accent: #e84545;
+            --accent-dim: rgba(232, 69, 69, 0.35);
+            --grid: rgba(255, 255, 255, 0.03);
+            --line: rgba(255, 255, 255, 0.25);
+            --mono: 'JetBrains Mono', ui-monospace, monospace;
+            --sans: 'Inter', system-ui, sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            overflow: hidden;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-image:
+                linear-gradient(var(--grid) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+            background-size: 48px 48px;
+            background-position: center center;
+            padding: 2rem;
+        }
+
+        .header {
+            position: absolute;
+            top: 2rem;
+            left: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-family: var(--mono);
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .header .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 0 0 var(--accent-dim);
+            animation: pulse 2s ease-out infinite;
+        }
+
+        @keyframes pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(232, 69, 69, 0.6); }
+            100% { box-shadow: 0 0 0 14px rgba(232, 69, 69, 0); }
+        }
+
+        .meta {
+            position: absolute;
+            bottom: 2rem;
+            left: 2rem;
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.08em;
+        }
+
+        .meta strong {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            display: flex;
+            gap: 1.5rem;
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            letter-spacing: 0.08em;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border: 1px solid var(--border-strong);
+            background: var(--node-fill);
+        }
+
+        .legend-dot.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            box-shadow: 0 0 8px var(--accent-dim);
+        }
+
+        .stage {
+            width: min(1100px, 100%);
+            aspect-ratio: 16 / 9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        /* ─── Isometric box parts ──────────────── */
+        .iso-top   { fill: var(--node-top);  stroke: rgba(0,0,0,0.12); stroke-width: 0.5; }
+        .iso-side  { fill: var(--node-side); stroke: rgba(0,0,0,0.18); stroke-width: 0.5; }
+        .iso-front { fill: var(--node-fill); stroke: rgba(0,0,0,0.12); stroke-width: 0.5; }
+
+        .node {
+            cursor: default;
+            transition: transform 0.3s ease;
+        }
+
+        .node-shadow {
+            fill: rgba(0, 0, 0, 0.5);
+            filter: blur(8px);
+            opacity: 0.6;
+        }
+
+        /* ─── Active node accent ───────────────── */
+        .node.active .iso-front { fill: var(--accent); }
+        .node.active .iso-top   { fill: #ff6363; }
+        .node.active .iso-side  { fill: #c8323b; }
+        .node.active .label     { fill: #ffffff; }
+        .node.active .sublabel  { fill: rgba(255,255,255,0.75); }
+        .node.active .icon-stroke { stroke: #ffffff; }
+
+        .node .iso-top, .node .iso-side, .node .iso-front {
+            transition: fill 0.4s ease;
+        }
+
+        /* ─── Labels ───────────────────────────── */
+        .label {
+            font-family: var(--sans);
+            font-size: 13px;
+            font-weight: 600;
+            fill: #0a0a0a;
+            letter-spacing: 0.01em;
+        }
+
+        .sublabel {
+            font-family: var(--mono);
+            font-size: 9px;
+            font-weight: 500;
+            fill: rgba(10, 10, 10, 0.55);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .node-tag {
+            font-family: var(--mono);
+            font-size: 8px;
+            fill: var(--text-dim);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        /* ─── Connection lines ─────────────────── */
+        .connector {
+            fill: none;
+            stroke: var(--line);
+            stroke-width: 1.25;
+            stroke-dasharray: 5 5;
+            animation: dashFlow 1.2s linear infinite;
+        }
+
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -20; }
+        }
+
+        .connector-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.06);
+            stroke-width: 1.25;
+        }
+
+        /* ─── Travelling dots ──────────────────── */
+        .traveler {
+            fill: var(--accent);
+            filter: drop-shadow(0 0 4px var(--accent));
+        }
+
+        .traveler-trail {
+            fill: var(--accent);
+            opacity: 0.4;
+        }
+
+        /* ─── Icon strokes inside nodes ────────── */
+        .icon-stroke {
+            stroke: #0a0a0a;
+            stroke-width: 1.25;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: stroke 0.4s ease;
+        }
+
+        .icon-fill {
+            fill: #0a0a0a;
+            transition: fill 0.4s ease;
+        }
+
+        .node.active .icon-fill { fill: #ffffff; }
+
+        /* ─── Status dots near each node ───────── */
+        .status-dot {
+            fill: var(--text-dim);
+        }
+
+        .node.active .status-dot {
+            fill: var(--accent);
+        }
+
+        .corner-mark {
+            fill: none;
+            stroke: var(--border-strong);
+            stroke-width: 1;
+        }
+
+        @media (max-width: 720px) {
+            .header, .meta, .legend { font-size: 0.65rem; }
+            .legend { gap: 1rem; }
+            body { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <span class="pulse"></span>
+        <span>Workflow · Live</span>
+    </div>
+
+    <div class="stage">
+        <svg viewBox="0 0 1100 620" preserveAspectRatio="xMidYMid meet" aria-label="AI workflow diagram">
+
+            <!-- ════ Definitions ════════════════════════════════════ -->
+            <defs>
+                <!-- Reusable isometric box (depth 14, skew ~30°) -->
+                <symbol id="iso-box" viewBox="0 0 220 130">
+                    <!-- side (right face) -->
+                    <polygon class="iso-side"
+                             points="206,20 220,6 220,116 206,130" />
+                    <!-- top face -->
+                    <polygon class="iso-top"
+                             points="14,6 220,6 206,20 0,20" />
+                    <!-- front face -->
+                    <rect class="iso-front" x="0" y="20" width="206" height="110" />
+                </symbol>
+
+                <!-- Corner brackets -->
+                <symbol id="corner-bracket" viewBox="0 0 20 20">
+                    <path class="corner-mark" d="M0 6 L0 0 L6 0" />
+                </symbol>
+
+                <!-- Path 1: Cliente SME → n8n -->
+                <path id="path-1" class="connector-bg"
+                      d="M 245,200 C 320,200 340,150 415,150" />
+                <!-- Path 2: n8n → Claude -->
+                <path id="path-2" class="connector-bg"
+                      d="M 625,200 C 690,200 700,300 765,300" />
+                <!-- Path 3: Claude → Output -->
+                <path id="path-3" class="connector-bg"
+                      d="M 765,420 C 690,420 700,470 415,470" />
+            </defs>
+
+            <!-- ════ Background corner brackets (technical look) ════ -->
+            <g opacity="0.5">
+                <use href="#corner-bracket" x="20" y="20" width="20" height="20" />
+                <use href="#corner-bracket" x="1060" y="20" width="20" height="20"
+                     transform="rotate(90 1070 30)" />
+                <use href="#corner-bracket" x="20" y="580" width="20" height="20"
+                     transform="rotate(-90 30 590)" />
+                <use href="#corner-bracket" x="1060" y="580" width="20" height="20"
+                     transform="rotate(180 1070 590)" />
+            </g>
+
+            <!-- ════ Connection paths (background + animated dashed) ═ -->
+            <g>
+                <!-- Path 1 background -->
+                <path d="M 245,200 C 320,200 340,150 415,150"
+                      class="connector-bg" />
+                <path d="M 245,200 C 320,200 340,150 415,150"
+                      class="connector" id="anim-1" />
+
+                <!-- Path 2 background -->
+                <path d="M 625,200 C 690,200 700,300 765,300"
+                      class="connector-bg" />
+                <path d="M 625,200 C 690,200 700,300 765,300"
+                      class="connector"
+                      style="animation-delay: -0.3s" id="anim-2" />
+
+                <!-- Path 3 background -->
+                <path d="M 765,420 C 690,420 600,470 415,470"
+                      class="connector-bg" />
+                <path d="M 765,420 C 690,420 600,470 415,470"
+                      class="connector"
+                      style="animation-delay: -0.6s" id="anim-3" />
+
+                <!-- Endpoint markers (small squares at path ends) -->
+                <g fill="var(--line)">
+                    <rect x="242" y="197" width="6" height="6" />
+                    <rect x="412" y="147" width="6" height="6" />
+                    <rect x="622" y="197" width="6" height="6" />
+                    <rect x="762" y="297" width="6" height="6" />
+                    <rect x="762" y="417" width="6" height="6" />
+                    <rect x="412" y="467" width="6" height="6" />
+                </g>
+            </g>
+
+            <!-- ════ Travelling dots ═════════════════════════════════ -->
+            <!-- Path 1 traveler -->
+            <circle r="4" class="traveler">
+                <animateMotion dur="2.4s" repeatCount="indefinite" rotate="auto">
+                    <mpath href="#anim-1-mpath" />
+                </animateMotion>
+            </circle>
+            <circle r="2.5" class="traveler-trail">
+                <animateMotion dur="2.4s" repeatCount="indefinite" begin="-0.18s">
+                    <mpath href="#anim-1-mpath" />
+                </animateMotion>
+            </circle>
+
+            <!-- Path 2 traveler -->
+            <circle r="4" class="traveler">
+                <animateMotion dur="2.4s" repeatCount="indefinite" begin="0.4s">
+                    <mpath href="#anim-2-mpath" />
+                </animateMotion>
+            </circle>
+            <circle r="2.5" class="traveler-trail">
+                <animateMotion dur="2.4s" repeatCount="indefinite" begin="0.22s">
+                    <mpath href="#anim-2-mpath" />
+                </animateMotion>
+            </circle>
+
+            <!-- Path 3 traveler -->
+            <circle r="4" class="traveler">
+                <animateMotion dur="2.4s" repeatCount="indefinite" begin="0.8s">
+                    <mpath href="#anim-3-mpath" />
+                </animateMotion>
+            </circle>
+            <circle r="2.5" class="traveler-trail">
+                <animateMotion dur="2.4s" repeatCount="indefinite" begin="0.62s">
+                    <mpath href="#anim-3-mpath" />
+                </animateMotion>
+            </circle>
+
+            <!-- Hidden mpath references -->
+            <defs>
+                <path id="anim-1-mpath" d="M 245,200 C 320,200 340,150 415,150" />
+                <path id="anim-2-mpath" d="M 625,200 C 690,200 700,300 765,300" />
+                <path id="anim-3-mpath" d="M 765,420 C 690,420 600,470 415,470" />
+            </defs>
+
+            <!-- ════ NODE 1: Cliente SME ═════════════════════════════ -->
+            <g class="node" id="node-1" transform="translate(40, 140)">
+                <!-- shadow -->
+                <ellipse cx="110" cy="138" rx="90" ry="6" class="node-shadow" />
+                <!-- box -->
+                <use href="#iso-box" width="220" height="130" />
+                <!-- label -->
+                <text x="14" y="48" class="sublabel">01 · Source</text>
+                <text x="14" y="76" class="label">Cliente SME</text>
+                <!-- icon: building -->
+                <g transform="translate(150, 60)">
+                    <rect x="0" y="8" width="36" height="36" class="icon-stroke" />
+                    <line x1="9"  y1="18" x2="9"  y2="22" class="icon-stroke" />
+                    <line x1="18" y1="18" x2="18" y2="22" class="icon-stroke" />
+                    <line x1="27" y1="18" x2="27" y2="22" class="icon-stroke" />
+                    <line x1="9"  y1="30" x2="9"  y2="34" class="icon-stroke" />
+                    <line x1="18" y1="30" x2="18" y2="34" class="icon-stroke" />
+                    <line x1="27" y1="30" x2="27" y2="34" class="icon-stroke" />
+                    <rect x="14" y="0" width="8" height="10" class="icon-stroke" />
+                </g>
+                <!-- status row -->
+                <g transform="translate(14, 110)">
+                    <circle r="2.5" cx="0" cy="0" class="status-dot" />
+                    <text x="10" y="3" class="sublabel" style="font-size:8px">REQUEST · IN</text>
+                </g>
+            </g>
+            <text x="40" y="295" class="node-tag">[ NODE_01 ]</text>
+
+            <!-- ════ NODE 2: n8n Automation ══════════════════════════ -->
+            <g class="node active" id="node-2" transform="translate(420, 90)">
+                <ellipse cx="110" cy="138" rx="90" ry="6" class="node-shadow" />
+                <use href="#iso-box" width="220" height="130" />
+                <text x="14" y="48" class="sublabel">02 · Orchestrator</text>
+                <text x="14" y="76" class="label">n8n Automation</text>
+                <!-- icon: workflow nodes -->
+                <g transform="translate(150, 56)">
+                    <circle cx="6"  cy="8"  r="4" class="icon-stroke" />
+                    <circle cx="30" cy="8"  r="4" class="icon-stroke" />
+                    <circle cx="18" cy="36" r="4" class="icon-stroke" />
+                    <line x1="9"  y1="11" x2="16" y2="33" class="icon-stroke" />
+                    <line x1="27" y1="11" x2="20" y2="33" class="icon-stroke" />
+                    <line x1="10" y1="8"  x2="26" y2="8"  class="icon-stroke" />
+                </g>
+                <g transform="translate(14, 110)">
+                    <circle r="2.5" cx="0" cy="0" class="status-dot" />
+                    <text x="10" y="3" class="sublabel" style="font-size:8px">EXEC · ACTIVE</text>
+                </g>
+            </g>
+            <text x="420" y="245" class="node-tag">[ NODE_02 · ACTIVE ]</text>
+
+            <!-- ════ NODE 3: Claude API ══════════════════════════════ -->
+            <g class="node" id="node-3" transform="translate(770, 290)">
+                <ellipse cx="110" cy="138" rx="90" ry="6" class="node-shadow" />
+                <use href="#iso-box" width="220" height="130" />
+                <text x="14" y="48" class="sublabel">03 · Reasoning</text>
+                <text x="14" y="76" class="label">Claude API</text>
+                <!-- icon: brain/spark -->
+                <g transform="translate(150, 56)">
+                    <path d="M 6 20 C 6 12, 14 8, 20 12 C 26 8, 34 12, 34 20 C 34 28, 26 32, 20 28 C 14 32, 6 28, 6 20 Z"
+                          class="icon-stroke" />
+                    <circle cx="20" cy="20" r="2" class="icon-fill" />
+                    <line x1="20" y1="0"  x2="20" y2="6"  class="icon-stroke" />
+                    <line x1="20" y1="34" x2="20" y2="40" class="icon-stroke" />
+                </g>
+                <g transform="translate(14, 110)">
+                    <circle r="2.5" cx="0" cy="0" class="status-dot" />
+                    <text x="10" y="3" class="sublabel" style="font-size:8px">INFER · PENDING</text>
+                </g>
+            </g>
+            <text x="770" y="445" class="node-tag">[ NODE_03 ]</text>
+
+            <!-- ════ NODE 4: Output ══════════════════════════════════ -->
+            <g class="node" id="node-4" transform="translate(195, 410)">
+                <ellipse cx="110" cy="138" rx="90" ry="6" class="node-shadow" />
+                <use href="#iso-box" width="220" height="130" />
+                <text x="14" y="48" class="sublabel">04 · Delivery</text>
+                <text x="14" y="76" class="label">Output</text>
+                <text x="14" y="92" class="sublabel" style="font-size:8.5px;letter-spacing:0.05em">Lead · Report · Email</text>
+                <!-- icon: outbound arrow + tray -->
+                <g transform="translate(150, 56)">
+                    <rect x="0" y="14" width="36" height="26" class="icon-stroke" />
+                    <line x1="0"  y1="28" x2="14" y2="28" class="icon-stroke" />
+                    <line x1="22" y1="28" x2="36" y2="28" class="icon-stroke" />
+                    <line x1="18" y1="0"  x2="18" y2="20" class="icon-stroke" />
+                    <polyline points="12,6 18,0 24,6" class="icon-stroke" />
+                </g>
+                <g transform="translate(14, 110)">
+                    <circle r="2.5" cx="0" cy="0" class="status-dot" />
+                    <text x="10" y="3" class="sublabel" style="font-size:8px">DELIVER · QUEUED</text>
+                </g>
+            </g>
+            <text x="195" y="565" class="node-tag">[ NODE_04 ]</text>
+
+            <!-- ════ Path labels (small) ═════════════════════════════ -->
+            <g fill="var(--text-dim)" font-family="var(--mono)" font-size="8" letter-spacing="0.1em">
+                <text x="320" y="170">webhook</text>
+                <text x="690" y="245">prompt</text>
+                <text x="540" y="455">response</text>
+            </g>
+
+        </svg>
+    </div>
+
+    <div class="meta">
+        <strong>workflow.iso.svg</strong> · 4 nodes · 3 edges · v1.0
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <span class="legend-dot"></span>
+            <span>idle</span>
+        </div>
+        <div class="legend-item">
+            <span class="legend-dot active"></span>
+            <span>active</span>
+        </div>
+    </div>
+
+    <script>
+        // Cycle the "active" state across nodes for a continuous live feel.
+        const nodes = ['node-1', 'node-2', 'node-3', 'node-4'].map(id => document.getElementById(id));
+        const tags  = document.querySelectorAll('.node-tag');
+        let i = 1;
+
+        function tick() {
+            nodes.forEach((n, idx) => {
+                n.classList.toggle('active', idx === i);
+                tags[idx].textContent = `[ NODE_0${idx + 1}${idx === i ? ' · ACTIVE' : ''} ]`;
+            });
+            i = (i + 1) % nodes.length;
+        }
+
+        setInterval(tick, 1800);
+    </script>
+
+</body>
+</html>
